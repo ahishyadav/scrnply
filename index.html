@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Powered Screenplay Builder</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+    /* Use Courier Prime for the entire app for a consistent feel */
+    body, input, textarea, button {
+        font-family: 'Courier Prime', monospace;
+    }
+
+    body {
+        background-color: #1a202c; /* Dark background */
+    }
+
+    /* Input Blocks */
+    .scene-block {
+        border: 1px solid #e2e8f0;
+        background: #ffffff;
+        position: relative; /* For delete button positioning */
+    }
+    .character-block {
+        border: 1px dashed #cbd5e0;
+        background: #f7fafc;
+        position: relative; /* For delete button positioning */
+    }
+    .delete-btn {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        padding: 0.25rem 0.5rem;
+        background: #e53e3e;
+        color: white;
+        border: none;
+        border-radius: 0.25rem;
+        font-size: 0.75rem;
+        cursor: pointer;
+        opacity: 0.8;
+        transition: opacity 0.2s;
+    }
+    .delete-btn:hover {
+        opacity: 1;
+    }
+    /* Title Page Styling */
+    .title-page {
+        display: none;
+        height: 100vh;
+        text-align: center;
+        position: relative;
+        background: white;
+        padding: 1in;
+    }
+    .title-page-content {
+        position: absolute;
+        top: 40%;
+        width: calc(100% - 2in);
+        transform: translateY(-40%);
+        left: 1in;
+    }
+    .title-page h2 {
+        font-size: 28px;
+        text-transform: uppercase;
+        margin-bottom: 40px;
+    }
+    .credit { font-size: 18px; margin-bottom: 10px;
+    }
+    .author { font-size: 18px; }
+    .date {
+        position: absolute;
+        bottom: 50px;
+        right: 50px;
+        font-size: 14px;
+    }
+
+    /* Screenplay Output Preview (for display only) */
+    .output {
+        display: none;
+        background: white;
+        padding: 1in;
+        min-height: 100vh;
+        font-size: 12pt;
+        line-height: 14pt;
+        box-sizing: border-box;
+    }
+    .scene { text-transform: uppercase;
+    margin-top: 24px; margin-bottom: 12px; font-weight: bold; }
+    .action { margin: 0 0 12px 0; text-align: left;
+    }
+    .character { margin-left: 3.5in; margin-top: 20px; text-transform: uppercase; }
+    .parenthetical { margin-left: 3.2in;
+    font-style: italic; }
+    .dialogue { margin-left: 1.5in; width: 4.0in; white-space: pre-wrap; word-wrap: break-word;
+    }
+    .transition {
+        text-transform: uppercase;
+        margin-top: 20px;
+        text-align: right;
+        padding-right: 0.5in;
+    }
+    .message-box {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      border: 1px solid #ccc;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      padding: 20px;
+      z-index: 1000;
+      border-radius: 8px;
+    }
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+    }
+    .modal-content {
+      background: white;
+      padding: 2rem;
+      border-radius: 0.5rem;
+      width: 90%;
+      max-width: 600px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      position: relative;
+    }
+    .modal-close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    .loading-spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #3498db;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+      margin: 20px auto;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg);
+      }
+      100% { transform: rotate(360deg);
+      }
+    }
+
+    /* --- New Revision CSS --- */
+    .revision-highlight {
+        outline: 2px dashed #007BFF;
+        outline-offset: 4px;
+        transition: outline 0.3s ease-in-out;
+    }
+</style>
+</head>
+<body class="bg-gray-900 text-gray-800">
+
+<div class="container bg-white p-8 rounded-xl shadow-2xl">
+    <h1 class="text-4xl text-center font-bold mb-8 text-gray-900">Professional Screenplay Builder</h1>
+    <p class="text-center text-gray-600 mb-8">
+        Create and format a professional screenplay that meets industry standards.
+    </p>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div>
+            <label for="title" class="block text-sm font-medium text-gray-700 mb-1">Screenplay Title</label>
+            <input type="text" id="title" placeholder="Enter screenplay title" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+            <label for="author" class="block text-sm font-medium text-gray-700 mb-1">Author's Name</label>
+            <input type="text" id="author" placeholder="Your Name" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+            <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Draft Date</label>
+            <input type="text" id="date" placeholder="e.g. July 2025" class="w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+    </div>
+
+    <hr class="my-8 border-gray-200">
+    <h3 class="text-2xl font-semibold mb-6 text-gray-800">Add Scenes</h3>
+    <div id="scenes" class="space-y-6"></div>
+    <div class="flex justify-center mt-6">
+        <button type="button" onclick="addScene()" class="w-full md:w-auto px-6 py-3 bg-indigo-600 text-white font-bold rounded-lg shadow-lg hover:bg-indigo-700 transition duration-300 ease-in-out transform hover:scale-105">
+            + Add Scene
+        </button>
+    </div>
+
+    <hr class="my-8 border-gray-200">
+    <div class="flex flex-col md:flex-row gap-4">
+        <button onclick="generate()" class="flex-1 px-6 py-3 bg-gray-800 text-white font-bold rounded-lg shadow-lg hover:bg-gray-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Generate Screenplay Preview
+        </button>
+        <button type="button" onclick="downloadPDF()" class="flex-1 px-6 py-3 bg-gray-800 text-white font-bold rounded-lg shadow-lg hover:bg-gray-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Download Professional PDF
+        </button>
+        <button onclick="characterAnalysis()" class="flex-1
+        px-6 py-3 bg-fuchsia-600 text-white font-bold rounded-lg shadow-lg hover:bg-fuchsia-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Character Analysis
+        </button>
+        <button onclick="generateBreakdown()" class="flex-1 px-6 py-3 bg-fuchsia-600 text-white font-bold rounded-lg shadow-lg hover:bg-fuchsia-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Generate Script Breakdown
+        </button>
+    </div>
+
+    <div class="flex flex-col md:flex-row gap-4 mt-4">
+        <button onclick="autoFormatAndCheck()" class="flex-1 px-6 py-3 bg-red-600 text-white font-bold rounded-lg shadow-lg hover:bg-red-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Auto-Format & Check
+        </button>
+        <button onclick="openAIModal()" class="flex-1
+        px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-lg hover:bg-green-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Format Screenplay with AI
+        </button>
+        <button onclick="toggleRevisionMode()" class="flex-1 px-6 py-3 bg-red-600 text-white font-bold rounded-lg shadow-lg hover:bg-red-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Toggle Revision Mode
+        </button>
+    </div>
+    
+    <div class="flex flex-col md:flex-row gap-4 mt-4">
+        <button onclick="saveToLocalStorage()" class="flex-1 px-6 py-3 bg-yellow-600 text-white font-bold rounded-lg shadow-lg hover:bg-yellow-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Save to Browser
+        </button>
+        <button onclick="loadFromLocalStorage()" class="flex-1 px-6 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-lg hover:bg-blue-700 transition duration-300 ease-in-out transform hover:scale-105">
+            Load from Browser
+        </button>
+    </div>
+</div>
+
+<div class="title-page" id="titlePage"></div>
+<div class="output" id="output"></div>
+
+<div id="message-container"></div>
+<div id="ai-modal-container"></div>
+<div id="analysis-modal-container"></div>
+<div id="format-modal-container"></div>
+<div id="breakdown-modal-container"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+
+<script>
+// --- GLOBAL PDF CONFIGURATION (CRITICAL) ---
+// Convert inches to points (1 inch = 72 points)
+const IN_TO_PT = 72;
+// Standard Letter Page Dimensions (in points)
+const PAGE_WIDTH_PT = 8.5 * IN_TO_PT; // 612 pt
+const PAGE_HEIGHT_PT = 11 * IN_TO_PT;
+// 792 pt
+
+// Standard Screenplay Margins (in points)
+const MARGIN_TOP_PT = 1 * IN_TO_PT;
+// 72 pt
+const MARGIN_BOTTOM_PT = 1 * IN_TO_PT; // 72 pt
+const MARGIN_LEFT_PT = 1.5 * IN_TO_PT;
+// 108 pt (for binding)
+const MARGIN_RIGHT_PT = 1 * IN_TO_PT; // 72 pt
+
+const USABLE_WIDTH_PT = PAGE_WIDTH_PT - MARGIN_LEFT_PT - MARGIN_RIGHT_PT;
+// 612 - 108 - 72 = 432 pt
+const USABLE_HEIGHT_PT = PAGE_HEIGHT_PT - MARGIN_TOP_PT - MARGIN_BOTTOM_PT;
+// 792 - 72 - 72 = 648 pt
+
+// Font and Line Heights (in points)
+const FONT_SIZE_PT = 12;
+const LINE_HEIGHT_PT = 14;
+
+// Indentations (in points) - these are critical for screenplay formatting
+const INDENT_ACTION_PT = MARGIN_LEFT_PT;
+const INDENT_CHARACTER_PT = 3.7 * IN_TO_PT;
+const INDENT_PARENTHETICAL_PT = 3.1 * IN_TO_PT;
+const INDENT_DIALOGUE_PT = 2.5 * IN_TO_PT;
+const INDENT_TRANSITION_PT = PAGE_WIDTH_PT - (1.0 * IN_TO_PT); // Right aligned, 1" from right edge
+
+// Max width for auto-wrapping dialogue blocks
+const DIALOGUE_MAX_WIDTH_PT = (PAGE_WIDTH_PT - INDENT_DIALOGUE_PT - MARGIN_RIGHT_PT);
+
+// --- UI FUNCTIONS ---
+// Show a custom message box
+function showMessage(message) {
+    const container = document.getElementById('message-container');
+    const box = document.createElement('div');
+    box.className = 'message-box';
+    box.innerHTML = `<p>${message}</p><button onclick="this.parentNode.remove()">OK</button>`;
+    container.appendChild(box);
+}
+
+// Get lists of all unique character names and scene headings for auto-suggestions
+function getAutocompleteLists() {
+    const characterNames = new Set();
+    const sceneHeadings = new Set();
+    document.querySelectorAll('.scene-block').forEach(sceneBlock => {
+        const heading = sceneBlock.querySelector('.scene-heading').value.trim();
+        if (heading) sceneHeadings.add(heading);
+
+        sceneBlock.querySelectorAll('.scene-character').forEach(input => {
+            const charName = input.value.trim().toUpperCase();
+            if (charName) characterNames.add(charName);
+        });
+    });
+    return {
+        characters: Array.from(characterNames),
+        headings: Array.from(sceneHeadings)
+    };
+}
+
+// Add a new scene block
+function addScene(data = {}) {
+    const container = document.getElementById('scenes');
+    const div = document.createElement('div');
+    div.className = 'scene-block p-6 rounded-lg shadow-md';
+    const { characters, headings } = getAutocompleteLists();
+    div.innerHTML = `
+        <button type="button" class="delete-btn" onclick="removeScene(this)">Remove Scene</button>
+        <label for="scene-heading" class="block text-sm font-medium text-gray-700 mb-1" title="A Scene Heading, or slugline, tells the reader the location (INT./EXT.), the specific place, and the time of day.">Scene Heading (e.g. INT. ROOM - DAY)</label>
+        <input type="text" list="scene-headings-list" class="scene-heading w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4" placeholder="INT. LOCATION - DAY/NIGHT" value="${data.heading || ''}">
+        <datalist id="scene-headings-list">
+            ${headings.map(h => `<option value="${h}">`).join('')}
+        </datalist>
+
+        <label for="scene-action" class="block text-sm font-medium text-gray-700 mb-1" title="Action lines describe the setting, what characters are doing, and any key events in the scene. Capitalize new characters and important props on their first appearance.">Action/Description</label>
+        <textarea class="scene-action w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" rows="4" placeholder="Briefly describe what is happening in the scene.">${data.action ||
+        ''}</textarea>
+        
+        <div class="characters mt-4 space-y-4"></div>
+        <div class="mt-4 flex justify-end">
+            <button type="button" onclick="addCharacter(this)" class="px-4 py-2 bg-gray-800 text-white font-bold rounded-lg shadow-md hover:bg-gray-700 transition duration-300 ease-in-out">+ Add Character</button>
+        </div>
+        <label for="scene-transition" class="block text-sm font-medium text-gray-700 mb-1 mt-4" title="A Transition shows how a scene ends and the next one begins. Examples include CUT TO: or FADE OUT:">Transition (Optional)</label>
+        <input type="text" class="scene-transition w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 
+        focus:ring-indigo-500" placeholder="CUT TO:" value="${data.transition || ''}">
+    `;
+    container.appendChild(div);
+    if (data.characters) {
+        const charContainer = div.querySelector('.characters');
+        data.characters.forEach(charData => {
+            addCharacter(charContainer.querySelector('button'), charData);
+        });
+    }
+
+    // Add event listener to update datalist on input
+    div.querySelector('.scene-heading').addEventListener('input', updateDatalists);
+}
+
+// Remove a scene block
+function removeScene(button) {
+    const sceneBlock = button.closest('.scene-block');
+    sceneBlock.remove();
+    updateDatalists();
+}
+
+// Add a new character block
+function addCharacter(button, data = {}) {
+    const charContainer = button.closest('.scene-block').querySelector('.characters');
+    const charDiv = document.createElement('div');
+    charDiv.className = 'character-block p-4 rounded-md shadow-sm';
+    const { characters } = getAutocompleteLists();
+    charDiv.innerHTML = `
+        <button type="button" class="delete-btn" onclick="removeCharacter(this)">Remove</button>
+        <label for="scene-character" class="block text-sm font-medium text-gray-700 mb-1" title="The Character's name is always capitalized and centered before their dialogue block.">Character Name</label>
+        <input type="text" list="characters-list" class="scene-character w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4" placeholder="CHARACTER NAME" value="${data.character || ''}">
+        <datalist id="characters-list">
+            ${characters.map(c => `<option value="${c}">`).join('')}
+        </datalist>
+
+        <label for="scene-parenthetical" class="block text-sm font-medium 
+        text-gray-700 mb-1" title="A Parenthetical is a brief, one-word note on how a character says their line. Common examples are (O.S.) for Off-Screen and (V.O.) for Voice-Over.">Parenthetical (Optional)</label>
+        <input type="text" list="parentheticals-list" class="scene-parenthetical w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 mb-4" placeholder="(whispering)" value="${data.parenthetical || ''}">
+        <datalist id="parentheticals-list">
+          <option value="(O.S.)">
+          <option value="(V.O.)">
+          <option value="(beat)">
+          <option value="(into phone)">
+        </datalist>
+
+        <label for="scene-dialogue" class="block text-sm font-medium text-gray-700 mb-1" title="Dialogue is the text spoken by a character. It is indented from the sides to make it stand out.">Dialogue</label>
+        <textarea class="scene-dialogue w-full p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" rows="5" placeholder="Enter dialogue here.">${data.dialogue ||
+        ''}</textarea>
+    `;
+    charContainer.appendChild(charDiv);
+    
+    // NEW: Set focus to the new character input field
+    const newCharInput = charDiv.querySelector('.scene-character');
+    newCharInput.focus();
+
+    // NEW: Add event listener to auto-focus the dialogue box
+    newCharInput.addEventListener('blur', () => {
+      const dialogueTextarea = charDiv.querySelector('.scene-dialogue');
+      dialogueTextarea.focus();
+    });
+
+    // Add event listener to update datalist on input
+    newCharInput.addEventListener('input', updateDatalists);
+}
+
+// Remove a character block
+function removeCharacter(button) {
+    const charBlock = button.closest('.character-block');
+    charBlock.remove();
+    updateDatalists();
+}
+
+// Update datalist whenever input changes
+function updateDatalists() {
+    const { characters, headings } = getAutocompleteLists();
+    // Check if datalist elements exist
+    const charDatalist = document.getElementById('characters-list');
+    if (charDatalist) {
+        charDatalist.innerHTML = characters.map(c => `<option value="${c}">`).join('');
+    }
+
+    const headingDatalist = document.getElementById('scene-headings-list');
+    if (headingDatalist) {
+        headingDatalist.innerHTML = headings.map(h => `<option value="${h}">`).join('');
+    }
+}
+
+
+// --- Text Formatting Functions ---
+// Format parenthetical
+function formatParenthetical(text) {
+    if (!text) return "";
+    text = text.trim();
+    if (!text) return "";
+    text = text.replace(/^\(+|\)+$/g, "");
+    return `(${text.toLowerCase()})`;
+}
+
+// Format slugline (INT. LOCATION - DAY)
+function formatSlugline(slug) {
+    let s = slug.trim().toUpperCase();
+    if (/^(INT|EXT|INT\/EXT)/.test(s)) {
+        let parts = s.split(/[\s-]+/).filter(Boolean);
+        if (parts.length >= 3) {
+            let type = parts.shift();
+            // Ensure the heading type ends with a period
+            if (!type.endsWith('.')) {
+                type += '.';
+            }
+            let last = parts.pop();
+            let middle = parts.join(' ').replace(/[-–]/g, ' ').replace(/\s+/g, ' ').trim();
+            return `${type} ${middle} - ${last}`;
+        }
+    }
+    // Return the trimmed slugline
+    return s;
+}
+
+// Format action text (capitalize first letter)
+function formatActionText(text) {
+    if (!text) return "";
+    text = text.trim();
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+// Format transition (uppercase and colon at the end)
+function formatTransition(text) {
+    if (!text) return "";
+    let s = text.trim().toUpperCase();
+    // Ensure the transition ends with a colon
+    if (s.length > 0 && !s.endsWith(':')) {
+        s += ':';
+    }
+    return s;
+}
+
+// --- Generate Preview Function ---
+// Show a preview of the screenplay on the screen
+function generate() {
+    const scenes = document.querySelectorAll('.scene-block');
+    if (scenes.length === 0) {
+        showMessage("Please add at least one scene to generate a screenplay preview.");
+        return;
+    }
+
+    const title = document.getElementById('title').value.toUpperCase();
+    const author = document.getElementById('author').value;
+    const date = document.getElementById('date').value;
+    const tp = document.getElementById('titlePage');
+    tp.style.display = 'block';
+    tp.innerHTML = `
+        <div class="title-page-content">
+            <h2>${title ||
+            'UNTITLED SCREENPLAY'}</h2>
+            <div class="credit">Written by</div>
+            <div class="author">${author ||
+            'Unknown Author'}</div>
+        </div>
+        ${date ?
+        `<div class="date">${date}</div>` : ''}
+    `;
+
+    let html = '';
+    let sceneNumber = 1;
+    scenes.forEach(block => {
+        let heading = block.querySelector('.scene-heading').value.trim();
+        let action = block.querySelector('.scene-action').value.trim();
+        const transition = block.querySelector('.scene-transition').value.trim();
+
+        if (heading) {
+            // Include scene number in the preview
+            html += `<div class="scene">${sceneNumber}. ${formatSlugline(heading)}</div>`;
+            sceneNumber++;
+        }
+        if (action) html += `<div class="action">${formatActionText(action)}</div><br>`;
+
+        const characters = block.querySelectorAll('.character-block');
+        characters.forEach(charBlock => {
+            const character = charBlock.querySelector('.scene-character').value.trim();
+            let parenthetical = charBlock.querySelector('.scene-parenthetical').value.trim();
+            let dialogue = charBlock.querySelector('.scene-dialogue').value.trim();
+
+            parenthetical = formatParenthetical(parenthetical);
+            dialogue = dialogue.trim();
+
+            if (character) html += `<div class="character">${character.toUpperCase()}</div>`;
+            if (parenthetical) html += `<div class="parenthetical">${parenthetical}</div>`;
+            if (dialogue) html += `<div class="dialogue">${dialogue.replace(/\n/g, '<br>')}</div>`;
+        });
+
+        if (transition) html += `<div class="transition">${formatTransition(transition)}</div>`;
+        html += `<br>`;
+    });
+
+    const out = document.getElementById('output');
+    out.style.display = 'block';
+    out.innerHTML = html;
+    // Scroll to the output for a better user experience
+    setTimeout(() => {
+        out.scrollIntoView({behavior:"smooth"});
+    }, 200);
+}
+
+
+// --- DOWNLOAD PDF FUNCTION (NEW & IMPROVED) ---
+// Download the screenplay as a professional PDF file
+async function downloadPDF() {
+    const scenes = document.querySelectorAll('.scene-block');
+    if (scenes.length === 0) {
+        showMessage("Please add at least one scene to create a PDF.");
+        return;
+    }
+
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'pt', 'letter');
+    // Set the default font to Courier
+    pdf.setFont('Courier');
+    pdf.setFontSize(FONT_SIZE_PT);
+
+    let cursorY = MARGIN_TOP_PT;
+    let pageNumber = 1;
+
+    // A helper function to handle pagination and add page numbers
+    const addNewPage = () => {
+        pdf.addPage();
+        pageNumber++;
+        cursorY = MARGIN_TOP_PT;
+    };
+
+    // Check if new content will fit, if not, add a new page
+    const checkAndAddNewPage = (heightNeeded) => {
+        if (cursorY + heightNeeded > PAGE_HEIGHT_PT - MARGIN_BOTTOM_PT) {
+            addNewPage();
+            addPageNumber(pdf, pageNumber);
+            // Move the cursor down on the new page to avoid overlapping with the page number
+            cursorY += 24;
+        }
+    };
+
+    // Add page numbers to the PDF page
+    const addPageNumber = (pdf, pageNum) => {
+        if (pageNum > 1) { // Do not add a page number to the title page
+            pdf.setFontSize(FONT_SIZE_PT);
+            pdf.text(`${pageNum - 1}.`, PAGE_WIDTH_PT - MARGIN_RIGHT_PT, MARGIN_TOP_PT, { align: 'right' });
+        }
+    };
+    // --- Add Title Page ---
+    const title = document.getElementById('title').value.toUpperCase();
+    const author = document.getElementById('author').value;
+    const date = document.getElementById('date').value;
+
+    pdf.setFontSize(28);
+    pdf.text(title || 'UNTITLED SCREENPLAY', PAGE_WIDTH_PT / 2, PAGE_HEIGHT_PT * 0.4, { align: 'center' });
+    pdf.setFontSize(18);
+    pdf.text('Written by', PAGE_WIDTH_PT / 2, (PAGE_HEIGHT_PT * 0.4) + 40, { align: 'center' });
+    pdf.text(author || 'Unknown Author', PAGE_WIDTH_PT / 2, (PAGE_HEIGHT_PT * 0.4) + 60, { align: 'center' });
+    if (date) {
+        pdf.setFontSize(14);
+        pdf.text(date, PAGE_WIDTH_PT - MARGIN_RIGHT_PT, PAGE_HEIGHT_PT - 50, { align: 'right' });
+    }
+
+    addNewPage();
+    // Move to the first content page
+    addPageNumber(pdf, pageNumber);
+    // Add a buffer to cursorY on the first content page
+    cursorY += 24;
+    // --- Add Screenplay Content ---
+    let sceneNumber = 1;
+    scenes.forEach(block => {
+        const heading = block.querySelector('.scene-heading').value.trim();
+        const action = block.querySelector('.scene-action').value.trim();
+        const transition = block.querySelector('.scene-transition').value.trim();
+
+        pdf.setFontSize(FONT_SIZE_PT);
+
+        // Add Scene Heading
+        if (heading) {
+            cursorY += 24;
+            checkAndAddNewPage(LINE_HEIGHT_PT);
+
+            // Set font to bold for the scene heading
+            pdf.setFont('Courier', 'Bold');
+            pdf.text(`${sceneNumber}. ${formatSlugline(heading)}`, MARGIN_LEFT_PT, cursorY);
+            // Reset font to normal
+            pdf.setFont('Courier', 'Normal');
+            cursorY += LINE_HEIGHT_PT;
+            sceneNumber++;
+        }
+
+        // Add Action/Description
+        if (action) {
+            cursorY += 12;
+            const actionLines = pdf.splitTextToSize(formatActionText(action), USABLE_WIDTH_PT);
+            actionLines.forEach(line => {
+
+                checkAndAddNewPage(LINE_HEIGHT_PT);
+                pdf.text(line, INDENT_ACTION_PT, cursorY);
+                cursorY += LINE_HEIGHT_PT;
+            });
+            cursorY += 12;
+        }
+
+        const characters = block.querySelectorAll('.character-block');
+        characters.forEach(charBlock => {
+            const character = charBlock.querySelector('.scene-character').value.trim();
+            const parenthetical = charBlock.querySelector('.scene-parenthetical').value.trim();
+            const dialogue = charBlock.querySelector('.scene-dialogue').value.trim();
+
+            // Add Character Name
+            if (character) {
+                cursorY += 20;
+
+                checkAndAddNewPage(LINE_HEIGHT_PT);
+                pdf.text(character.toUpperCase(), INDENT_CHARACTER_PT, cursorY);
+                cursorY += LINE_HEIGHT_PT;
+            }
+
+            // Add Parenthetical
+            if (parenthetical) {
+
+                const formattedParenthetical = formatParenthetical(parenthetical);
+                const parentheticalLines = pdf.splitTextToSize(formattedParenthetical, DIALOGUE_MAX_WIDTH_PT);
+                parentheticalLines.forEach(line => {
+                    checkAndAddNewPage(LINE_HEIGHT_PT);
+                    pdf.text(line, INDENT_PARENTHETICAL_PT, cursorY);
+                    cursorY += LINE_HEIGHT_PT;
+                });
+            }
+
+            // Add Dialogue
+            if (dialogue) {
+                cursorY += (parenthetical || character) ?
+                5 : 0;
+                const dialogueLines = pdf.splitTextToSize(dialogue, DIALOGUE_MAX_WIDTH_PT);
+                dialogueLines.forEach(line => {
+                    checkAndAddNewPage(LINE_HEIGHT_PT);
+                    pdf.text(line, INDENT_DIALOGUE_PT, cursorY);
+                    cursorY += LINE_HEIGHT_PT;
+                });
+            }
+        });
+
+        // Add Transition
+        if (transition) {
+            cursorY += 20;
+            checkAndAddNewPage(LINE_HEIGHT_PT);
+            pdf.text(formatTransition(transition), INDENT_TRANSITION_PT, cursorY, { align: 'right' });
+            cursorY += LINE_HEIGHT_PT;
+        }
+        cursorY += 20;
+    });
+
+    pdf.save(`${title.toLowerCase().replace(/\s/g, '_') || 'untitled'}_screenplay.pdf`);
+}
+
+// --- Local Storage Functions ---
+// Save screenplay data to the browser's local storage
+function saveToLocalStorage() {
+    const scenes = [];
+    document.querySelectorAll('.scene-block').forEach(sceneBlock => {
+        const characters = [];
+        sceneBlock.querySelectorAll('.character-block').forEach(charBlock => {
+            characters.push({
+                character: charBlock.querySelector('.scene-character').value,
+                parenthetical: charBlock.querySelector('.scene-parenthetical').value,
+                dialogue: charBlock.querySelector('.scene-dialogue').value,
+            });
+        });
+        scenes.push({
+            heading: sceneBlock.querySelector('.scene-heading').value,
+            action: sceneBlock.querySelector('.scene-action').value,
+            transition: sceneBlock.querySelector('.scene-transition').value,
+            characters: characters
+        });
+    });
+    const data = {
+        title: document.getElementById('title').value,
+        author: document.getElementById('author').value,
+        date: document.getElementById('date').value,
+        scenes: scenes
+    };
+    localStorage.setItem('screenplayData', JSON.stringify(data));
+    showMessage('Screenplay saved to browser!');
+}
+
+// Load screenplay data from local storage
+function loadFromLocalStorage() {
+    const data = JSON.parse(localStorage.getItem('screenplayData'));
+    if (!data) {
+        showMessage('No saved data found.');
+        return;
+    }
+
+    // Clear existing form data
+    document.getElementById('scenes').innerHTML = '';
+    // Load data into the form
+    document.getElementById('title').value = data.title || '';
+    document.getElementById('author').value = data.author || '';
+    document.getElementById('date').value = data.date || '';
+
+    if (data.scenes && data.scenes.length > 0) {
+        data.scenes.forEach(sceneData => {
+            addScene(sceneData);
+        });
+    } else {
+        showMessage('The saved file contained no scenes.');
+    }
+    updateDatalists();
+    showMessage('Screenplay loaded from browser!');
+}
+
+// --- AI Formatting Functionality ---
+// Open the modal for AI Formatting
+function openAIModal() {
+    const modalContainer = document.getElementById('ai-modal-container');
+    modalContainer.innerHTML = `
+        <div class="modal-overlay">
+            <div class="modal-content">
+                <button class="modal-close-btn" onclick="closeAIModal()">×</button>
+                <h3 class="text-xl font-bold mb-4">Format Screenplay with AI</h3>
+                <p class="text-sm mb-4 text-gray-600">Paste your raw screenplay text below. The AI will format it into a professional script format.</p>
+                <textarea id="ai-input-text" class="w-full h-48 p-2 border border-gray-300 rounded-md mb-4" placeholder="Paste your raw screenplay here..."></textarea>
+                <button onclick="formatWithAI()" class="w-full px-6 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700">Format</button>
+                <div id="ai-loading-indicator" class="hidden loading-spinner"></div>
+            </div>
+        </div>
+    `;
+}
+
+// Close the AI modal
+function closeAIModal() {
+    const modalContainer = document.getElementById('ai-modal-container');
+    modalContainer.innerHTML = '';
+}
+
+// Format the screenplay using AI
+async function formatWithAI() {
+    const rawText = document.getElementById('ai-input-text').value;
+    if (!rawText.trim()) {
+        showMessage("Please enter some text to format.");
+        return;
+    }
+
+    const loadingIndicator = document.getElementById('ai-loading-indicator');
+    loadingIndicator.classList.remove('hidden');
+    let retries = 0;
+    const maxRetries = 5;
+    try {
+        let response;
+        while (retries < maxRetries) {
+            try {
+                const payload = {
+                    contents: [{
+                        parts: [{
+                            text: `Format the following raw screenplay text into a structured JSON array.
+                            Each element in the array should represent a scene block.
+                            Identify scene headings (starting with INT., EXT., or INT./EXT.), action lines, character names, parentheticals, dialogue, and transitions.
+                            Example JSON Schema:
+                            [
+                                {
+                                    "heading": "INT.
+                                    OFFICE - DAY",
+                                    "action": "John sits at his desk, staring blankly at the screen.",
+                                    "characters": [
+                                        {
+                                            "character": "JOHN",
+                                            "parenthetical": "(tired)",
+                                            "dialogue": "I can't do this anymore."
+                                        },
+                                        {
+                                            "character": "SALLY",
+                                            "parenthetical": "(sympathetic)",
+                                            "dialogue": "You can, John. Just a little more."
+                                        }
+                                    ],
+                                    "transition": "FADE OUT:"
+                                }
+                            ]
+        
+                            Raw Text to format:
+                            ${rawText}`
+                        }]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "ARRAY",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    "heading": { "type": "STRING", "description": "The scene heading, e.g., 'INT. LOCATION - DAY'."
+                                    },
+                                    "action": { "type": "STRING", "description": "The action or description for the scene."
+                                    },
+                                    "characters": {
+                                        "type": "ARRAY",
+                                        "description": "An array of character dialogue blocks.",
+                                        "items": {
+                                            "type": "OBJECT",
+                                            "properties": {
+                                                "character": { "type": "STRING", "description": "The character's name in uppercase."
+                                                },
+                                                "parenthetical": { "type": "STRING", "description": "An optional parenthetical for the dialogue, e.g., '(beat)'."
+                                                },
+                                                "dialogue": { "type": "STRING", "description": "The dialogue spoken by the character."
+                                                }
+                                            },
+                                            "required": ["character", "dialogue"]
+                                        }
+                                    },
+                                    "transition": { "type": "STRING", "description": "An optional transition, e.g., 'CUT TO:'."
+                                    }
+                                },
+                                "required": ["heading"]
+                            }
+                        }
+                    }
+                };
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (response.ok) {
+                    break;
+                } else if (response.status === 429) {
+                    // Retry with exponential backoff for rate limiting
+                    retries++;
+                    console.warn(`API Rate limit hit, retrying in ${Math.pow(2, retries)} seconds...`);
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, retries) * 1000));
+                } else {
+                    // If another error occurs, break without retrying
+                    console.error(`API Error: ${response.status} ${response.statusText}`);
+                    throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                }
+            } catch (networkError) {
+                retries++;
+                console.error(`Network error, retrying in ${Math.pow(2, retries)} seconds...`, networkError);
+                await new Promise(resolve => setTimeout(resolve, Math.pow(2, retries) * 1000));
+            }
+        }
+
+        if (!response || !response.ok) {
+            throw new Error("There was a problem getting a response from the AI.");
+        }
+
+        const result = await response.json();
+        if (result.candidates && result.candidates.length > 0 &&
+            result.candidates[0].content && result.candidates[0].content.parts &&
+            result.candidates[0].content.parts.length > 0) {
+            
+            const json = result.candidates[0].content.parts[0].text;
+            let parsedJson;
+
+            try {
+                parsedJson = JSON.parse(json);
+            } catch (parseError) {
+                console.error("Failed to parse AI response JSON:", parseError);
+                throw new Error("There was a problem reading the response from the AI.");
+            }
+
+            // Clear existing content and populate with AI data
+            document.getElementById('scenes').innerHTML = '';
+            parsedJson.forEach(sceneData => {
+                addScene(sceneData);
+            });
+            updateDatalists();
+            closeAIModal();
+            showMessage('AI successfully formatted the screenplay!');
+        } else {
+            console.error("AI response did not contain valid content:", result);
+            throw new Error("No valid formatting data was received from the AI.");
+        }
+
+    } catch (e) {
+        console.error("Error during AI formatting:", e);
+        showMessage("An error occurred during AI formatting: " + e.message);
+    } finally {
+        loadingIndicator.classList.add('hidden');
+    }
+}
+
+// --- Character Analysis Functionality ---
+// Analyze characters and display results in a modal
+function characterAnalysis() {
+    const scenes = document.querySelectorAll('.scene-block');
+    if (scenes.length === 0) {
+        showMessage("Please add at least one scene to perform the analysis.");
+        return;
+    }
+
+    const dialogueCounts = {}; // For the number of dialogues
+    const coOccurrences = {};
+    // For the number of times characters appear together
+
+    scenes.forEach(sceneBlock => {
+        const charactersInScene = [];
+        sceneBlock.querySelectorAll('.character-block').forEach(charBlock => {
+            const characterName = charBlock.querySelector('.scene-character').value.trim().toUpperCase();
+            if (characterName) {
+                // Update dialogue count
+                dialogueCounts[characterName] = (dialogueCounts[characterName] || 0) + 1;
+                charactersInScene.push(characterName);
+            }
+        });
+
+        // Update co-occurrence count
+        if (charactersInScene.length > 1) {
+            for (let i = 0; i < charactersInScene.length; i++) {
+                for (let j = i + 1; j < charactersInScene.length; j++) {
+                    const char1 = charactersInScene[i];
+                    const char2 = charactersInScene[j];
+                    const pairKey = [char1, char2].sort().join(' & ');
+                    coOccurrences[pairKey] = (coOccurrences[pairKey] || 0) + 1;
+                }
+            }
+        }
+    });
+    // Open a modal to display the results
+    const modalContainer = document.getElementById('analysis-modal-container');
+    let dialogueListHtml = Object.entries(dialogueCounts)
+        .sort(([, countA], [, countB]) => countB - countA)
+        .map(([character, count]) => `
+            <li class="p-2 border-b border-gray-200 last:border-b-0 flex justify-between items-center">
+                <span class="font-semibold">${character}</span>
+                <span class="bg-gray-200 text-gray-800 text-sm font-bold px-3 py-1 rounded-full">${count} dialogues</span>
+            </li>
+        `).join('');
+    let coOccurrenceListHtml = Object.entries(coOccurrences)
+        .sort(([, countA], [, countB]) => countB - countA)
+        .map(([pair, count]) => `
+            <li class="p-2 border-b border-gray-200 last:border-b-0 flex justify-between items-center">
+                <span class="font-semibold">${pair}</span>
+                <span class="bg-gray-200 text-gray-800 text-sm font-bold px-3 py-1 rounded-full">in ${count} scenes</span>
+            </li>
+        `).join('');
+    if (!dialogueListHtml) {
+        dialogueListHtml = `<p class="text-center text-gray-500 p-4">No dialogue found.</p>`;
+    }
+    if (!coOccurrenceListHtml) {
+        coOccurrenceListHtml = `<p class="text-center text-gray-500 p-4">No characters appeared together.</p>`;
+    }
+
+
+    modalContainer.innerHTML = `
+        <div class="modal-overlay">
+            <div class="modal-content overflow-y-auto max-h-[80vh]">
+                <button class="modal-close-btn" onclick="closeAnalysisModal()">×</button>
+                <h3 class="text-2xl font-bold mb-6 text-center">Character Analysis Results</h3>
+                
+                <div class="mb-8">
+                    <h4 class="text-xl font-semibold mb-4">Dialogue Count</h4>
+                    <ul class="bg-gray-50 rounded-lg shadow-inner divide-y divide-gray-200">
+                        ${dialogueListHtml}
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-xl font-semibold mb-4">Co-Occurring Characters</h4>
+                    <p class="text-sm text-gray-600 mb-4">This shows which characters appear together in the same scene and how many times.</p>
+                    <ul class="bg-gray-50 rounded-lg shadow-inner divide-y divide-gray-200">
+                        ${coOccurrenceListHtml}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Close the analysis modal
+function closeAnalysisModal() {
+    const modalContainer = document.getElementById('analysis-modal-container');
+    modalContainer.innerHTML = '';
+}
+
+// --- Automatic Formatting & Checking Functionality ---
+// Automatically format and check the screenplay
+function autoFormatAndCheck() {
+    const scenes = document.querySelectorAll('.scene-block');
+    if (scenes.length === 0) {
+        showMessage("Please add at least one scene to perform the check.");
+        return;
+    }
+
+    const report = [];
+
+    scenes.forEach((sceneBlock, sceneIndex) => {
+        const sceneNumber = sceneIndex + 1;
+        const headingInput = sceneBlock.querySelector('.scene-heading');
+        const actionTextarea = sceneBlock.querySelector('.scene-action');
+        const transitionInput = sceneBlock.querySelector('.scene-transition');
+
+        // Check and format Scene Heading
+        if (headingInput.value.trim()) {
+            const originalHeading = headingInput.value;
+            const formattedHeading = formatSlugline(originalHeading);
+            if (originalHeading !== formattedHeading) {
+                headingInput.value = formattedHeading;
+                report.push({
+                    type: 'correction',
+                    message: `Scene ${sceneNumber} heading was formatted: from "${originalHeading}" to "${formattedHeading}".`
+                });
+            }
+        }
+
+        // Check and format Action/Description
+        if (actionTextarea.value.trim()) {
+            const originalAction = actionTextarea.value;
+            const formattedAction = formatActionText(originalAction);
+            if (originalAction !== formattedAction) {
+                actionTextarea.value = formattedAction;
+                report.push({
+                    type: 'suggestion',
+                    message: `Scene ${sceneNumber} action was formatted: the first letter was capitalized.`
+                });
+            }
+        }
+
+        // Check and format Transition
+        if (transitionInput.value.trim()) {
+            const originalTransition = transitionInput.value;
+            const formattedTransition = formatTransition(originalTransition);
+            if (originalTransition !== formattedTransition) {
+                transitionInput.value = formattedTransition;
+                report.push({
+                    type: 'correction',
+                    message: `Scene ${sceneNumber} transition was formatted: from "${originalTransition}" to "${formattedTransition}".`
+                });
+            }
+        }
+        
+        const characters = sceneBlock.querySelectorAll('.character-block');
+        characters.forEach((charBlock, charIndex) => {
+            const characterInput = charBlock.querySelector('.scene-character');
+            const parentheticalInput = charBlock.querySelector('.scene-parenthetical');
+
+            // Check and format Character Name
+            if (characterInput.value.trim()) {
+                const originalCharacter = characterInput.value;
+                const formattedCharacter = originalCharacter.trim().toUpperCase();
+                if (originalCharacter !== formattedCharacter) {
+                    characterInput.value = formattedCharacter;
+                    report.push({
+                        type: 'correction',
+                        message: `Scene ${sceneNumber}, Character ${charIndex + 1}'s name was capitalized: from "${originalCharacter}" to "${formattedCharacter}".`
+                    });
+                }
+            }
+            
+            // Check and format Parenthetical
+            if (parentheticalInput.value.trim()) {
+                const originalParenthetical = parentheticalInput.value;
+                const formattedParenthetical = formatParenthetical(originalParenthetical);
+                if (originalParenthetical !== formattedParenthetical) {
+                    parentheticalInput.value = formattedParenthetical;
+                    report.push({
+                        type: 'correction',
+                        message: `Scene ${sceneNumber}, Character ${charIndex + 1}'s parenthetical was formatted.`
+                    });
+                }
+            }
+        });
+    });
+
+    displayFormatReport(report);
+}
+
+// Display the formatting report in a modal
+function displayFormatReport(report) {
+    const modalContainer = document.getElementById('format-modal-container');
+    let reportListHtml = '';
+    
+    if (report.length > 0) {
+        reportListHtml = report.map(item => `
+            <li class="p-2 border-b border-gray-200 last:border-b-0 flex items-start space-x-2">
+                ${item.type === 'correction' ? 
+                    `<span class="text-green-600 font-bold">✔</span>` : 
+                    `<span class="text-yellow-600 font-bold">💡</span>`}
+                <span>${item.message}</span>
+            </li>
+        `).join('');
+    } else {
+        reportListHtml = `<p class="text-center text-gray-500 p-4">Your screenplay is already correctly formatted!</p>`;
+    }
+
+    modalContainer.innerHTML = `
+        <div class="modal-overlay">
+            <div class="modal-content overflow-y-auto max-h-[80vh]">
+                <button class="modal-close-btn" onclick="closeFormatModal()">×</button>
+                <h3 class="text-2xl font-bold mb-6 text-center">Auto-Formatting Report</h3>
+                <ul class="bg-gray-50 rounded-lg shadow-inner divide-y divide-gray-200">
+                    ${reportListHtml}
+                </ul>
+                <div class="mt-6 text-center">
+                    <button onclick="closeFormatModal()" class="px-6 py-3 bg-gray-800 text-white font-bold rounded-lg hover:bg-gray-700">OK</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+// Close the formatting modal
+function closeFormatModal() {
+    const modalContainer = document.getElementById('format-modal-container');
+    modalContainer.innerHTML = '';
+}
+
+
+// --- Script Breakdown Functionality ---
+function generateBreakdown() {
+    const scenes = document.querySelectorAll('.scene-block');
+    if (scenes.length === 0) {
+        showMessage("Please add at least one scene to generate a breakdown.");
+        return;
+    }
+
+    const breakdown = {
+        scenes: [],
+        characters: new Set(),
+        locations: new Set(),
+        props: new Set(),
+    };
+
+    scenes.forEach((sceneBlock, index) => {
+        const sceneHeading = sceneBlock.querySelector('.scene-heading').value.trim();
+        const action = sceneBlock.querySelector('.scene-action').value.trim();
+        
+        // Add scene to the breakdown
+        if (sceneHeading) {
+            breakdown.scenes.push({
+                number: index + 1,
+                heading: sceneHeading,
+                charactersInScene: [],
+                locationsInScene: [],
+                propsInScene: []
+            });
+        }
+
+        // Add characters
+        sceneBlock.querySelectorAll('.scene-character').forEach(charInput => {
+            const charName = charInput.value.trim().toUpperCase();
+            if (charName) {
+                breakdown.characters.add(charName);
+                if (sceneHeading) {
+                    breakdown.scenes[index].charactersInScene.push(charName);
+                }
+            }
+        });
+
+        // Get location from the scene heading
+        if (sceneHeading) {
+            // A simple way to get the location, assuming it's between the slug type and the time.
+            const parts = sceneHeading.split(/[-]/).map(p => p.trim());
+            if (parts.length >= 2) {
+                let locationString = parts[0].trim();
+                const typeRegex = /^(INT|EXT|INT\/EXT)\./i;
+                if (typeRegex.test(locationString)) {
+                    locationString = locationString.replace(typeRegex, '').trim();
+                }
+
+                if (locationString) {
+                    const location = locationString.replace(/\s+/g, ' ').toUpperCase();
+                    breakdown.locations.add(location);
+                    if (breakdown.scenes[index]) {
+                        breakdown.scenes[index].locationsInScene.push(location);
+                    }
+                }
+            }
+        }
+        
+        // Find capitalized words for props from action lines, excluding characters and locations
+        if (action) {
+            const actionWords = action.split(/[\s,.'"]+/).filter(word => {
+                // Filter for capitalized words that are not character names or locations
+                return word.length > 2 && word === word.toUpperCase() && !breakdown.characters.has(word) && !breakdown.locations.has(word);
+            });
+            actionWords.forEach(word => {
+                breakdown.props.add(word);
+                if (breakdown.scenes[index]) {
+                    breakdown.scenes[index].propsInScene.push(word);
+                }
+            });
+        }
+    });
+
+    displayBreakdownModal(breakdown);
+}
+
+// Function to display the breakdown in a modal
+function displayBreakdownModal(data) {
+    const modalContainer = document.getElementById('breakdown-modal-container');
+    let scenesHtml = data.scenes.map(scene => `
+        <li class="p-2 border-b border-gray-200 last:border-b-0">
+            <h4 class="font-bold">Scene ${scene.number}: ${scene.heading}</h4>
+            <p><strong>Characters:</strong> ${scene.charactersInScene.join(', ') || 'None'}</p>
+            <p><strong>Locations:</strong> ${scene.locationsInScene.join(', ') || 'None'}</p>
+            <p><strong>Props:</strong> ${scene.propsInScene.join(', ') || 'None'}</p>
+        </li>
+    `).join('');
+
+    modalContainer.innerHTML = `
+        <div class="modal-overlay">
+            <div class="modal-content overflow-y-auto max-h-[80vh]">
+                <button class="modal-close-btn" onclick="closeBreakdownModal()">×</button>
+                <h3 class="text-2xl font-bold mb-6 text-center">Script Breakdown</h3>
+                
+                <div class="mb-8">
+                    <h4 class="text-xl font-semibold mb-4">Master Character List</h4>
+                    <p>${Array.from(data.characters).join(', ') || 'No characters found.'}</p>
+                </div>
+                <div class="mb-8">
+                    <h4 class="text-xl font-semibold mb-4">Master Locations List</h4>
+                    <p>${Array.from(data.locations).join(', ') || 'No locations found.'}</p>
+                </div>
+                <div class="mb-8">
+                    <h4 class="text-xl font-semibold mb-4">Master Props List</h4>
+                    <p>${Array.from(data.props).join(', ') || 'No props found.'}</p>
+                </div>
+
+                <div class="mb-8">
+                    <h4 class="text-xl font-semibold mb-4">Scene-by-Scene Breakdown</h4>
+                    <ul class="bg-gray-50 rounded-lg shadow-inner divide-y divide-gray-200">
+                        ${scenesHtml || '<p class="text-center text-gray-500 p-4">No scenes found.</p>'}
+                    </ul>
+                </div>
+                <div class="mt-6 text-center">
+                    <button onclick="closeBreakdownModal()" class="px-6 py-3 bg-gray-800 text-white font-bold rounded-lg hover:bg-gray-700">Close</button>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function closeBreakdownModal() {
+    const modalContainer = document.getElementById('breakdown-modal-container');
+    modalContainer.innerHTML = '';
+}
+
+// --- New Feature: Revision Tracking ---
+function toggleRevisionMode() {
+    const scenes = document.querySelectorAll('.scene-block');
+    let isRevisionMode = false;
+    // Check the first scene to see if the class is already applied
+    if (scenes.length > 0 && scenes[0].classList.contains('revision-highlight')) {
+        isRevisionMode = true;
+    }
+
+    scenes.forEach(sceneBlock => {
+        if (isRevisionMode) {
+            sceneBlock.classList.remove('revision-highlight');
+        } else {
+            sceneBlock.classList.add('revision-highlight');
+        }
+    });
+    
+    // Show a message to the user
+    if (isRevisionMode) {
+        showMessage('Revision Mode Deactivated. Revisions are no longer highlighted.');
+    } else {
+        showMessage('Revision Mode Activated. Scenes are now highlighted with a blue dashed border.');
+    }
+}
+
+
+// Initialization
+document.addEventListener('DOMContentLoaded', () => {
+    addScene();
+    updateDatalists();
+});
+</script>
+
+</body>
+</html>
